@@ -24,12 +24,15 @@ API 默认监听 `127.0.0.1:19346`。接口文档在 `/api/docs`，机器可读�
 2. `GET /api/spec` 查看 CSV 列、参数和结果口径。`GET /api/datasets` 查找演示台账，或用 `POST /api/datasets` 提交带 `name`、`csv` 的 JSON。
 3. `POST /api/runs` 提交 `dataset_id`、`label` 和可选的 `settings`。响应包含运行 ID 及最终状态。`GET /api/runs/{id}` 返回业务指标、表格或失败原因。
 4. 负责人调用 `POST /api/runs/{id}/review`，提交 `decision`（`approved` 或 `rejected`）和 `note`。批准后可通过 `GET /api/runs/{id}/export/{table_key}` 下载业务表。表名和字段从运行结果取得。
+5. 批准后可用 `POST /api/runs/{id}/deployments` 把模型压成整数选模包下发植毛机，提交 `device_id`、`capacity_bytes`（可选 `simulate_swap_failure` 演练换包失败）。相同请求重试不重复发包。`GET /api/runs/{id}/deployments` 查看下发记录，`GET /api/devices/{device_id}` 查看设备在用包。
+6. `GET /api/packages/{digest}` 查看选模包内容，`GET /api/packages/{digest}/blob` 下载二进制包体。`POST /api/devices/{device_id}/assign` 模拟断网机台用在用包给新刷束归组，提交五个台账字段，返回组号与各组整数距离。
 
 ## 代码与配置
 
-- `backend/src/domain` 实现数据规范、模拟样本和业务算法。
-- `backend/src/services` 与 `backend/src/models` 实现台账、计算、用户权限和复核记录。
+- `backend/src/domain` 实现数据规范、模拟样本、业务算法与离线整数选模包。
+- `backend/src/services` 与 `backend/src/models` 实现台账、计算、用户权限、复核记录与选模包下发。
 - `backend/src/routes`、`schemas` 和 `controllers` 提供 FastAPI 接口与输入输出约束。
 - `backend/migrations` 和 `backend/scripts` 提供 SQLite 初始化和可重复执行的演示数据装载。
+- `backend/tests` 提供离线选模包的领域校验与接口校验：`python3 -m pytest tests/`。
 
 可在 `.env` 中配置 `BACKEND_PORT`、`SEED_DEMO` 和 `JWT_SECRET`。演示账号、默认签名密钥及模拟台账用于本地验证。启用演示数据也可执行 `docker compose exec -T backend python -m scripts.seed_demo`。

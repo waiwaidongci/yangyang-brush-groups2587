@@ -3,6 +3,7 @@ from math import isfinite
 from .clustering import MixedData, fit
 from .diagnostics import assess_members, warnings_for
 from .fixtures import DATASET_NAME, demo_rows as demo_rows
+from .offline import OFFLINE_SPEC
 from .reporting import report_tables
 from .schema import FIELDS, normalize_rows as normalize_rows
 
@@ -18,10 +19,12 @@ SPEC = {
     'fields': FIELDS.copy(),
     'settings': [dict(zip(('key', 'label', 'default', 'min', 'max', 'step'), setting))
                  for setting in SETTINGS],
-    'modules': {'datasets': '植毛台账', 'runs': '换模分组运行', 'results': '换模交接单', 'reviews': '换模复核'},
+    'modules': {'datasets': '植毛台账', 'runs': '换模分组运行', 'results': '换模交接单', 'reviews': '换模复核',
+                'deployments': '机台离线选模包'},
     'limitation': '分组以当前台账的尺寸与类目为依据。共模要通过首件试装，组号仅在本次运行内使用。',
     'dataset_name': DATASET_NAME,
     'recommendation': '先按边界与类别核对清单复测或核对工单，再用每组代表刷束做首件试装。',
+    'offline': OFFLINE_SPEC,
 }
 
 
@@ -39,12 +42,18 @@ def parameters(settings):
     return checked
 
 
-def analyze(rows: list[dict], settings: dict) -> dict:
+def fit_model(rows: list[dict], settings: dict):
+    """校验台账与参数并拟合混合模型，供运行报告与离线选模包共用。"""
     rows = sorted(normalize_rows(rows), key=lambda row: row['id'])
     config = parameters(settings)
-    k, weight = config['groups'], config['category_weight']
     data = MixedData.from_rows(rows)
-    trial, trials = fit(data, k, weight, config['starts'])
+    trial, trials = fit(data, config['groups'], config['category_weight'], config['starts'])
+    return rows, config, data, trial, trials
+
+
+def analyze(rows: list[dict], settings: dict) -> dict:
+    rows, config, data, trial, trials = fit_model(rows, settings)
+    k, weight = config['groups'], config['category_weight']
     members = assess_members(data, trial, weight, config['boundary_percent'] / 100)
     review_count = sum(member.needs_review for member in members)
     return {

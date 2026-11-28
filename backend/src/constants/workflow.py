@@ -15,3 +15,11 @@ class RunStatus(StrEnum):
 class Decision(StrEnum):
     APPROVED = 'approved'
     REJECTED = 'rejected'
+
+
+class DeploymentStatus(StrEnum):
+    DEPLOYED = 'deployed'
+    ALREADY_ACTIVE = 'already_active'
+    REJECTED_CAPACITY = 'rejected_capacity'
+    NO_QUALIFIED_PACKAGE = 'no_qualified_package'
+    SWAP_FAILED = 'swap_failed'
